@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打地鼠</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  body {
+    background: #2d5a27;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100vh; font-family: 'Arial', sans-serif;
+    overflow: hidden;
+  }
+  .header {
+    color: #fff; font-size: 24px; margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+  }
+  .header span { color: #ffd700; font-weight: bold; }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 100px);
+    gap: 15px;
+  }
+  .hole {
+    width: 100px; height: 100px;
+    background: #1a3a15; border-radius: 50%;
+    position: relative; cursor: pointer;
+    box-shadow: inset 0 5px 10px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+  .mole {
+    position: absolute; bottom: -80px; left: 50%; transform: translateX(-50%);
+    font-size: 60px; line-height: 1;
+    transition: bottom 0.1s ease-out;
+  }
+  .hole.up .mole { bottom: 10px; }
+  .hole.bonk .mole { filter: brightness(0.5); }
+  .start-btn {
+    margin-top: 25px; padding: 12px 40px;
+    font-size: 20px; background: #ffd700; border: none;
+    border-radius: 30px; cursor: pointer; font-weight: bold;
+    color: #333; box-shadow: 0 4px 0 #b8960f;
+    transition: transform 0.1s;
+  }
+  .start-btn:active { transform: translateY(4px); box-shadow: none; }
+  .msg {
+    color: #fff; font-size: 18px; margin-top: 15px;
+    min-height: 24px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">得分：<span id="score">0</span> &nbsp;|&nbsp; 时间：<span id="time">30</span>s</div>
+<div class="grid" id="grid"></div>
+<button class="start-btn" id="startBtn">开始游戏</button>
+<div class="msg" id="msg"></div>
+
+<script>
+const grid = document.getElementById('grid');
+const scoreEl = document.getElementById('score');
+const timeEl = document.getElementById('time');
+const msg = document.getElementById('msg');
+const startBtn = document.getElementById('startBtn');
+
+let score = 0, timeLeft = 30, timer = null, moleTimer = null, running = false;
+const holes = [];
+
+// 创建9个洞
+for (let i = 0; i < 9; i++) {
+  const hole = document.createElement('div');
+  hole.className = 'hole';
+  hole.innerHTML = '<div class="mole">🐹</div>';
+  hole.dataset.index = i;
+  grid.appendChild(hole);
+  holes.push(hole);
+}
+
+function randomHole() {
+  const idx = Math.floor(Math.random() * 9);
+  return holes[idx];
+}
+
+function showMole() {
+  if (!running) return;
+  const hole = randomHole();
+  if (hole.classList.contains('up')) return; // 避免重叠
+
+  hole.classList.add('up');
+  let bonked = false;
+
+  const handler = () => {
+    if (bonked) return;
+    bonked = true;
+    score++;
+    scoreEl.textContent = score;
+    hole.classList.add('bonk');
+    hole.querySelector('.mole').textContent = '💫';
+    setTimeout(() => {
+      hole.classList.remove('up', 'bonk');
+      hole.querySelector('.mole').textContent = '🐹';
+    }, 200);
+  };
+
+  hole.addEventListener('mousedown', handler, { once: true });
+  hole.addEventListener('touchstart', handler, { once: true });
+
+  const stayTime = 600 + Math.random() * 800;
+  setTimeout(() => {
+    if (!bonked) {
+      hole.classList.remove('up');
+    }
+  }, stayTime);
+
+  // 下一只地鼠
+  const nextDelay = 400 + Math.random() * 600;
+  moleTimer = setTimeout(showMole, nextDelay);
+}
+
+function startGame() {
+  score = 0; timeLeft = 30; running = true;
+  scoreEl.textContent = 0;
+  timeEl.textContent = 30;
+  msg.textContent = '';
+  startBtn.disabled = true;
+  startBtn.style.opacity = 0.5;
+
+  timer = setInterval(() => {
+    timeLeft--;
+    timeEl.textContent = timeLeft;
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+
+  showMole();
+}
+
+function endGame() {
+  running = false;
+  clearInterval(timer);
+  clearTimeout(moleTimer);
+  holes.forEach(h => h.classList.remove('up', 'bonk'));
+  startBtn.disabled = false;
+  startBtn.style.opacity = 1;
+  msg.textContent = `游戏结束！最终得分：${score} 🎉`;
+}
+
+startBtn.addEventListener('click', startGame);
+</script>
+</body>
+</html>
